@@ -1,6 +1,6 @@
 # skynet — Public-Data Watch Platform
 
-**Status:** v0.7 draft — replaces v0.6. Locks in Go core + Python connectors + Postgres queue (D1, D2, D6), with Redis as an additive later choice (D14). Discord scope is now everything the account can see (§9.1, D13), and the UI mockup lives at `docs/ui-mockup.html`.
+**Status:** v0.8 draft — replaces v0.7. §10.1 (page diffing) and the git connector are implemented; §10.2 (JS) and everything after are still spec. Locks in Go core + Python connectors + Postgres queue (D1, D2, D6), with Redis as an additive later choice (D14). Discord scope is now everything the account can see (§9.1, D13), and the UI mockup lives at `docs/ui-mockup.html`.
 **Owner:** Oliver
 **Scope of this document:** what to build, why each piece exists, and where the sharp edges are. Recommendations come with their alternative; assumptions are `[A1]`…`[A9]` (§24); open questions are `OQ-1`…`OQ-8` (§23).
 

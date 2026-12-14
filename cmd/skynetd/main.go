@@ -23,6 +23,7 @@ import (
 	"github.com/sectersion/skynet/internal/jobs"
 	"github.com/sectersion/skynet/internal/normalize"
 	"github.com/sectersion/skynet/internal/store"
+	"github.com/sectersion/skynet/internal/web"
 )
 
 func main() {
@@ -60,6 +61,8 @@ func main() {
 		err = replay(ctx, args)
 	case "stats":
 		err = showStats(ctx, args)
+	case "diffs":
+		err = showDiffs(ctx, args)
 	default:
 		usage()
 		os.Exit(2)
@@ -81,6 +84,7 @@ func usage() {
   run -source <id>         execute one connector run inline (no queue)
   replay -source <id>      re-normalize archived records under current versions
   stats -source <id>       record and observation counts by kind
+  diffs [-limit N]         recent page change sets, heaviest first
 
 environment: DATABASE_URL, SKYNET_SECRET, SKYNET_BLOB_DIR, SKYNET_INGEST_URL,
              SKYNET_STATE_DIR, SKYNET_CONNECTORS_DIR, SKYNET_ADDR
@@ -319,6 +323,11 @@ func worker(ctx context.Context, args []string) error {
 		return err
 	}
 	defer s.Close()
+	blobs, err := blob.Open(cfg.BlobDir)
+	if err != nil {
+		return err
+	}
+	proc := &web.Processor{Store: s, Blobs: blobs}
 	q := jobs.New(s.Pool)
 	runner := &connector.Runner{
 		ConnectorsDir: cfg.ConnectorsDir,
@@ -340,7 +349,7 @@ func worker(ctx context.Context, args []string) error {
 			lastReap = time.Now()
 		}
 
-		job, err := q.Claim(ctx, []string{"connector.run"}, 10*time.Minute)
+		job, err := q.Claim(ctx, []string{"connector.run", "diff.page"}, 10*time.Minute)
 		if errors.Is(err, jobs.ErrEmpty) {
 			if *once {
 				return nil
@@ -355,7 +364,7 @@ func worker(ctx context.Context, args []string) error {
 		if err != nil {
 			return err
 		}
-		if err := process(ctx, s, q, runner, job); err != nil {
+		if err := process(ctx, s, q, runner, proc, job); err != nil {
 			log.Printf("job %d failed: %v", job.ID, err)
 		}
 		if *once {
@@ -364,7 +373,10 @@ func worker(ctx context.Context, args []string) error {
 	}
 }
 
-func process(ctx context.Context, s *store.Store, q *jobs.Queue, runner *connector.Runner, job jobs.Job) error {
+func process(ctx context.Context, s *store.Store, q *jobs.Queue, runner *connector.Runner, proc *web.Processor, job jobs.Job) error {
+	if job.Kind == "diff.page" {
+		return processDiff(ctx, q, proc, job)
+	}
 	if job.SourceID == nil {
 		_ = q.Fail(ctx, job.ID, errors.New("connector.run job without source"))
 		return errors.New("job has no source")
@@ -408,6 +420,58 @@ func process(ctx context.Context, s *store.Store, q *jobs.Queue, runner *connect
 		}
 	}
 	return nil
+}
+
+func processDiff(ctx context.Context, q *jobs.Queue, proc *web.Processor, job jobs.Job) error {
+	var payload struct {
+		RecordID int64 `json:"record_id"`
+	}
+	if err := json.Unmarshal(job.Payload, &payload); err != nil {
+		_ = q.Fail(ctx, job.ID, err)
+		return err
+	}
+	res, err := proc.ProcessRecord(ctx, payload.RecordID)
+	if err != nil {
+		_ = q.Fail(ctx, job.ID, err)
+		return err
+	}
+	if err := q.Complete(ctx, job.ID); err != nil {
+		return err
+	}
+	switch {
+	case res.Baseline:
+		log.Printf("page %s: baseline (%d blocks)", res.URL, res.SnapshotID)
+	case res.ChangeSet != nil:
+		log.Printf("page %s: %s", res.URL, res.ChangeSet.Summary)
+	default:
+		log.Printf("page %s: no stable change", res.URL)
+	}
+	return nil
+}
+
+func showDiffs(ctx context.Context, args []string) error {
+	fs := flag.NewFlagSet("diffs", flag.ExitOnError)
+	limit := fs.Int("limit", 20, "how many change sets to show")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	return withStore(ctx, func(s *store.Store) error {
+		rows, err := s.RecentChangeSets(ctx, *limit)
+		if err != nil {
+			return err
+		}
+		if len(rows) == 0 {
+			fmt.Println("no change sets yet")
+			return nil
+		}
+		for _, row := range rows {
+			var name string
+			_ = s.Pool.QueryRow(ctx, `select canonical_name from entity where id = $1`, row.EntityID).Scan(&name)
+			fmt.Printf("%s  %-40s sig=%.2f  %s\n",
+				row.DetectedAt.UTC().Format("2006-01-02 15:04"), name, row.Significance, row.Summary)
+		}
+		return nil
+	})
 }
 
 func pollInterval(config []byte) time.Duration {

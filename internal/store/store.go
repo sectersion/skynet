@@ -155,10 +155,11 @@ func (s *Store) FinishRun(ctx context.Context, runID string, stats []byte, runEr
 // IngestBatch is one atomic delivery from a connector: records, the cursor that
 // accounts for them, and the run they belong to.
 type IngestBatch struct {
-	SourceID string
-	RunID    string
-	Cursor   []byte // opaque JSON, optional
-	Records  []RawRecord
+	SourceID  string
+	RunID     string
+	Cursor    []byte // opaque JSON, optional
+	Records   []RawRecord
+	FollowUps FollowUpFunc // optional: enqueues per-record work inside the same tx
 }
 
 // RawRecord is an archived artifact. Body is stored compressed and content-addressed.
@@ -243,6 +244,11 @@ func (s *Store) Ingest(ctx context.Context, blob BlobWriter, batch IngestBatch, 
 				return res, fmt.Errorf("insert observation: %w", err)
 			}
 			res.Observations++
+		}
+		if batch.FollowUps != nil {
+			if err := batch.FollowUps(ctx, tx, rec, recordID); err != nil {
+				return res, fmt.Errorf("follow-up for %s: %w", rec.ExternalID, err)
+			}
 		}
 	}
 
@@ -449,4 +455,192 @@ func (s *Store) ObservationKinds(ctx context.Context, sourceID string) ([]string
 		kinds = append(kinds, k)
 	}
 	return kinds, rows.Err()
+}
+
+// FollowUpFunc runs inside the ingest transaction, after a record is inserted, so
+// work that record implies (like "diff this snapshot") is enqueued atomically with
+// the data that justifies it.
+type FollowUpFunc func(ctx context.Context, tx pgx.Tx, rec RawRecord, recordID int64) error
+
+// EnqueueTx inserts a job inside the caller's transaction.
+func EnqueueTx(ctx context.Context, tx pgx.Tx, kind string, sourceID *string, dedupeKey string, priority int, payload []byte) error {
+	if len(payload) == 0 {
+		payload = []byte("{}")
+	}
+	var key *string
+	if dedupeKey != "" {
+		key = &dedupeKey
+	}
+	_, err := tx.Exec(ctx, `
+		insert into job (kind, source_id, dedupe_key, priority, payload)
+		values ($1, $2, $3, $4, $5)
+		on conflict (dedupe_key) where dedupe_key is not null and state in ('queued', 'running') do nothing`,
+		kind, sourceID, key, priority, payload)
+	return err
+}
+
+// Snapshot is the stored normalized view of one page.
+type Snapshot struct {
+	ID            int64
+	EntityID      int64
+	RecordID      int64
+	ObservedAt    time.Time
+	StructureHash string
+	Blocks        []byte
+	Assets        []byte
+}
+
+// PreviousSnapshot returns the newest snapshot for an entity that is not the given
+// record, which is what a diff compares against.
+func (s *Store) PreviousSnapshot(ctx context.Context, entityID, excludeRecordID int64) (Snapshot, error) {
+	var snap Snapshot
+	err := s.Pool.QueryRow(ctx, `
+		select id, entity_id, record_id, observed_at, structure_hash, blocks, assets
+		from snapshot
+		where entity_id = $1 and record_id <> $2
+		order by observed_at desc limit 1`, entityID, excludeRecordID).
+		Scan(&snap.ID, &snap.EntityID, &snap.RecordID, &snap.ObservedAt, &snap.StructureHash, &snap.Blocks, &snap.Assets)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Snapshot{}, ErrNotFound
+	}
+	return snap, err
+}
+
+// DiffSource is everything the differ needs about one fetched page record.
+type DiffSource struct {
+	RecordID      int64
+	SourceID      string
+	ObservedAt    time.Time
+	StructureHash string
+	Blocks        []byte
+	Assets        []byte
+}
+
+// RecordForDiff loads a web.page record together with the entity its URL maps to.
+func (s *Store) RecordForDiff(ctx context.Context, recordID int64) (DiffSource, error) {
+	var out DiffSource
+	err := s.Pool.QueryRow(ctx, `
+		select r.id, r.source_id, r.fetched_at
+		from record r where r.id = $1`, recordID).
+		Scan(&out.RecordID, &out.SourceID, &out.ObservedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return out, ErrNotFound
+	}
+	if err != nil {
+		return out, err
+	}
+	return out, nil
+}
+
+// EntityByPageURL resolves the entity a page URL maps to, creating nothing.
+func (s *Store) EntityByPageURL(ctx context.Context, url string) (int64, error) {
+	var id int64
+	err := s.Pool.QueryRow(ctx,
+		`select entity_id from identifier where scheme = 'page.url' and value = $1`, url).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, ErrNotFound
+	}
+	return id, err
+}
+
+// SaveSnapshot inserts a snapshot row and returns its id. Re-running the same
+// record is a no-op because record_id is unique.
+func (s *Store) SaveSnapshot(ctx context.Context, entityID, recordID int64, observedAt time.Time, structureHash string, blockCount int, blocks, assets []byte) (int64, bool, error) {
+	if len(assets) == 0 {
+		assets = []byte("[]")
+	}
+	var id int64
+	err := s.Pool.QueryRow(ctx, `
+		insert into snapshot (entity_id, record_id, observed_at, structure_hash, block_count, blocks, assets)
+		values ($1, $2, $3, $4, $5, $6, $7)
+		on conflict (record_id) do nothing
+		returning id`,
+		entityID, recordID, observedAt, structureHash, blockCount, blocks, assets).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, false, nil
+	}
+	if err != nil {
+		return 0, false, err
+	}
+	return id, true, nil
+}
+
+// SaveChangeSet stores one diff between two snapshots of a target.
+func (s *Store) SaveChangeSet(ctx context.Context, entityID int64, fromSnapshot *int64, toSnapshot int64, units []byte, significance float32, summary string) (int64, error) {
+	var id int64
+	err := s.Pool.QueryRow(ctx, `
+		insert into change_set (entity_id, from_snapshot, to_snapshot, units, significance, summary)
+		values ($1, $2, $3, $4, $5, $6)
+		on conflict (to_snapshot) do nothing
+		returning id`,
+		entityID, fromSnapshot, toSnapshot, units, significance, summary).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, nil
+	}
+	return id, err
+}
+
+// ChangeSetRow is one stored diff, for listing.
+type ChangeSetRow struct {
+	ID           int64
+	EntityID     int64
+	DetectedAt   time.Time
+	Significance float32
+	Summary      string
+	Units        []byte
+}
+
+func (s *Store) RecentChangeSets(ctx context.Context, limit int) ([]ChangeSetRow, error) {
+	rows, err := s.Pool.Query(ctx, `
+		select id, entity_id, detected_at, significance, summary, units
+		from change_set order by detected_at desc limit $1`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []ChangeSetRow
+	for rows.Next() {
+		var r ChangeSetRow
+		if err := rows.Scan(&r.ID, &r.EntityID, &r.DetectedAt, &r.Significance, &r.Summary, &r.Units); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+// RecordRow is the minimal record metadata needed to re-read an archived body.
+type RecordRow struct {
+	ID          int64
+	SourceID    string
+	Kind        string
+	FetchedAt   time.Time
+	ContentHash string
+	BlobPath    string
+}
+
+func (s *Store) RecordByID(ctx context.Context, id int64) (RecordRow, error) {
+	var r RecordRow
+	err := s.Pool.QueryRow(ctx, `
+		select id, source_id, kind, fetched_at, content_hash, blob_path
+		from record where id = $1`, id).
+		Scan(&r.ID, &r.SourceID, &r.Kind, &r.FetchedAt, &r.ContentHash, &r.BlobPath)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return r, ErrNotFound
+	}
+	return r, err
+}
+
+// AddObservation records one fact outside an ingest transaction (post-processing,
+// diffs). It is idempotent on (record, entity, kind, version).
+func (s *Store) AddObservation(ctx context.Context, sourceID string, recordID, entityID int64, kind string, observedAt time.Time, payload []byte, confidence float32, normVersion int) error {
+	if len(payload) == 0 {
+		payload = []byte("{}")
+	}
+	_, err := s.Pool.Exec(ctx, `
+		insert into observation (entity_id, source_id, record_id, kind, observed_at, payload, confidence, norm_version)
+		values ($1, $2, $3, $4, $5, $6, $7, $8)
+		on conflict (record_id, entity_id, kind, norm_version) do nothing`,
+		entityID, sourceID, recordID, kind, observedAt, payload, confidence, normVersion)
+	return err
 }

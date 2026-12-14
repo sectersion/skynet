@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/sectersion/skynet/internal/store"
+	"github.com/sectersion/skynet/internal/web"
 )
 
 // Versioned normalizers. A record is always normalized by exactly one version, and
@@ -24,6 +25,7 @@ func NewRegistry() *Registry {
 	r.register("git.refchange", 1, normalizeRefChange)
 	r.register("git.commits", 1, normalizeCommits)
 	r.register("git.depchange", 1, normalizeDepChange)
+	r.register("web.page", 1, normalizeWebPage)
 	return r
 }
 
@@ -191,6 +193,53 @@ func normalizeCommits(rec store.RawRecord) ([]store.Observation, error) {
 		})
 	}
 	return out, nil
+}
+
+func pageRef(url, title string) store.EntityRef {
+	display := title
+	if display == "" {
+		display = url
+	}
+	return store.EntityRef{
+		Kind:        "page",
+		Scheme:      "page.url",
+		Value:       url,
+		Strength:    "strong",
+		DisplayName: display,
+	}
+}
+
+// normalizeWebPage registers the page and reports the fetch. The diff itself is not
+// the normalizer's job: it needs the previous snapshot, so it runs as a queued step
+// the ingest transaction schedules (web.Processor).
+func normalizeWebPage(rec store.RawRecord) ([]store.Observation, error) {
+	snap, err := web.Decode(rec.Body)
+	if err != nil {
+		return nil, err
+	}
+	payload, err := json.Marshal(map[string]any{
+		"url":    snap.URL,
+		"title":  snap.Title,
+		"status": snap.Status,
+		"blocks": len(snap.Blocks),
+		"hash":   snap.StructureHash,
+	})
+	if err != nil {
+		return nil, err
+	}
+	at := rec.FetchedAt
+	if snap.FetchedAt != "" {
+		if parsed, err := time.Parse(time.RFC3339, snap.FetchedAt); err == nil {
+			at = parsed
+		}
+	}
+	return []store.Observation{{
+		Entity:     pageRef(snap.URL, snap.Title),
+		Kind:       "page.fetched",
+		ObservedAt: at,
+		Payload:    payload,
+		Confidence: 1.0,
+	}}, nil
 }
 
 type depChangeRecord struct {
