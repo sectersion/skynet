@@ -1,0 +1,27 @@
+{{define "change"}}{{template "head" .}}
+<section>
+  <p class="crumb"><a href="/changes">Changes</a> / {{.Change.Name}}</p>
+  <h2>{{.Change.Name}} <span class="kind">{{.Change.Kind}}</span></h2>
+  <p class="intro">{{.Change.Summary}} · detected {{when .Change.DetectedAt}} · score {{pct .Change.Significance}}</p>
+
+  {{if hasUnits .Change.Units}}
+  <div class="table">
+    <table>
+      <thead><tr><th>Unit</th><th>Role</th><th>Before</th><th>After</th></tr></thead>
+      <tbody>
+        {{range .Change.Units}}
+        <tr>
+          <td><span class="badge {{if eq .Type "added"}}good{{else if eq .Type "removed"}}bad{{end}}">{{.Type}}</span></td>
+          <td class="kind">{{.Role}}</td>
+          <td class="mono snippet">{{if .Before}}{{.Before}}{{else}}—{{end}}</td>
+          <td class="mono snippet">{{if .After}}{{.After}}{{else}}—{{end}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="empty">This change set has no units.</p>
+  {{end}}
+</section>
+{{template "foot" .}}{{end}}

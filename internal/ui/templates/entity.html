@@ -1,0 +1,42 @@
+{{define "entity"}}{{template "head" .}}
+<section>
+  <p class="crumb"><a href="/entities">Entities</a> / {{.Entity.Name}}</p>
+  <h2>{{.Entity.Name}} <span class="kind">{{.Entity.Kind}}</span></h2>
+  <p class="intro">{{num .Entity.Count}} {{plural .Entity.Count "observation" "observations"}}{{if .Entity.LastSeen}} · last seen {{when .Entity.LastSeen}}{{end}}</p>
+
+  {{if .Identifiers}}
+  <ul class="ident">
+    {{range .Identifiers}}<li><b>{{.Scheme}}</b> {{.Value}}</li>{{end}}
+  </ul>
+  {{end}}
+</section>
+
+{{if .Changes}}
+<section>
+  <h2>Changes</h2>
+  {{template "changes-table" .Changes}}
+</section>
+{{end}}
+
+<section>
+  <h2>Timeline</h2>
+  {{if .Recent}}
+  <div class="table">
+    <table>
+      <thead><tr><th>Observed</th><th>Kind</th><th>Fact</th></tr></thead>
+      <tbody>
+        {{range .Recent}}
+        <tr>
+          <td class="mono">{{when .ObservedAt}}</td>
+          <td class="kind">{{.Kind}}</td>
+          <td class="mono snippet">{{.Snippet}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="empty">No observations yet.</p>
+  {{end}}
+</section>
+{{template "foot" .}}{{end}}

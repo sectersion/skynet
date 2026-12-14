@@ -1,0 +1,51 @@
+{{define "head"}}<!doctype html>
+<html lang="en"{{if .Theme}} data-theme="{{.Theme}}"{{end}}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} · skynet</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="/">skynet</a>
+  <nav>
+    <a href="/" class="{{if eq .Nav "overview"}}on{{end}}">Overview</a>
+    <a href="/changes" class="{{if eq .Nav "changes"}}on{{end}}">Changes</a>
+    <a href="/entities" class="{{if eq .Nav "entities"}}on{{end}}">Entities</a>
+  </nav>
+  <span class="meta">{{when .Now}}</span>
+</header>
+<main>
+{{end}}
+
+{{define "foot"}}
+</main>
+<footer class="foot">
+  <span>skynet · single operator · read-only view</span>
+  <a href="/healthz">healthz</a>
+</footer>
+</body>
+</html>{{end}}
+
+{{define "changes-table"}}{{if .}}
+<div class="table">
+  <table>
+    <thead>
+      <tr><th>Detected</th><th>Target</th><th>Change</th><th class="num">Score</th></tr>
+    </thead>
+    <tbody>
+      {{range .}}
+      <tr>
+        <td class="mono">{{when .DetectedAt}}</td>
+        <td><a href="/changes/{{.ID}}">{{.Name}}</a> <span class="kind">{{.Kind}}</span></td>
+        <td>{{.Summary}}</td>
+        <td class="num">{{pct .Significance}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{else}}
+<p class="empty">No change sets yet. Watched pages write one the first time their content moves.</p>
+{{end}}{{end}}

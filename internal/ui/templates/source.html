@@ -1,0 +1,35 @@
+{{define "source"}}{{template "head" .}}
+<section>
+  <p class="crumb"><a href="/">Overview</a> / {{.Source.ID}}</p>
+  <h2>{{.Source.ID}} <span class="kind">{{.Source.Connector}}</span></h2>
+  <p class="intro">{{num .Source.Records}} records · {{num .Source.RecordsToday}} today · cursor {{if .Source.CursorAge}}{{.Source.CursorAge}}{{else}}never{{end}}</p>
+</section>
+
+{{if .Source.LastError}}
+<aside class="note bad"><strong>Last run failed</strong> {{.Source.LastError}}</aside>
+{{end}}
+
+<section>
+  <h2>Runs</h2>
+  {{if .Runs}}
+  <div class="table">
+    <table>
+      <thead><tr><th>Run</th><th>Started</th><th class="num">Took</th><th>Stats</th><th>Error</th></tr></thead>
+      <tbody>
+        {{range .Runs}}
+        <tr>
+          <td class="mono">{{short .ID}}</td>
+          <td class="mono">{{when .StartedAt}}</td>
+          <td class="num">{{duration .StartedAt .FinishedAt}}</td>
+          <td class="mono snippet">{{.Stats}}</td>
+          <td>{{if .Error}}<span class="badge bad">{{.Error}}</span>{{else}}<span class="badge good">ok</span>{{end}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="empty">No runs recorded yet.</p>
+  {{end}}
+</section>
+{{template "foot" .}}{{end}}

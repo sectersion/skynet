@@ -23,6 +23,7 @@ import (
 	"github.com/sectersion/skynet/internal/jobs"
 	"github.com/sectersion/skynet/internal/normalize"
 	"github.com/sectersion/skynet/internal/store"
+	"github.com/sectersion/skynet/internal/ui"
 	"github.com/sectersion/skynet/internal/web"
 )
 
@@ -162,13 +163,19 @@ func serve(ctx context.Context) error {
 	}
 
 	mux := http.NewServeMux()
-	mux.Handle("/v1/ingest", &ingest.Handler{
+	mux.Handle("POST /v1/ingest", &ingest.Handler{
 		Store:  s,
 		Blobs:  blobs,
 		Norm:   normalize.NewRegistry(),
 		Secret: cfg.Secret,
 	})
-	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
+	uiServer, err := ui.New(s)
+	if err != nil {
+		return err
+	}
+	uiServer.Mount(mux)
+
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		if err := s.Pool.Ping(r.Context()); err != nil {
 			w.WriteHeader(http.StatusServiceUnavailable)
 			fmt.Fprint(w, "db unavailable")
@@ -185,7 +192,7 @@ func serve(ctx context.Context) error {
 		defer cancel()
 		_ = srv.Shutdown(shutdownCtx)
 	}()
-	log.Printf("ingest API listening on %s, blobs at %s", cfg.Addr, cfg.BlobDir)
+	log.Printf("listening on %s (ingest at /v1/ingest, ui at /), blobs at %s", cfg.Addr, cfg.BlobDir)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}

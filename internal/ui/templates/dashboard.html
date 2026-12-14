@@ -1,0 +1,73 @@
+{{define "dashboard"}}{{template "head" .}}
+<section class="stats">
+  <div class="stat"><div class="label">Records</div><div class="value">{{num .Records}}</div><div class="delta">archived payloads</div></div>
+  <div class="stat"><div class="label">Observations</div><div class="value">{{num .Observations}}</div><div class="delta">normalized facts</div></div>
+  <div class="stat"><div class="label">Change sets</div><div class="value">{{num .ChangeSets}}</div><div class="delta">page diffs</div></div>
+  <div class="stat"><div class="label">Entities</div><div class="value">{{num .Entities}}</div><div class="delta">repos, people, pages</div></div>
+</section>
+
+<section>
+  <h2>Sources</h2>
+  {{if .Sources}}
+  <div class="table">
+    <table>
+      <thead>
+        <tr><th>Source</th><th>Connector</th><th class="num">Records</th><th class="num">Today</th><th>Cursor</th><th>Last run</th><th>State</th></tr>
+      </thead>
+      <tbody>
+        {{range .Sources}}
+        <tr>
+          <td><a href="/sources/{{.ID}}">{{.ID}}</a></td>
+          <td class="kind">{{.Connector}}</td>
+          <td class="num">{{num .Records}}</td>
+          <td class="num">{{num .RecordsToday}}</td>
+          <td class="mono">{{if .CursorAge}}{{.CursorAge}}{{else}}never{{end}}</td>
+          <td class="mono">{{if .LastRun}}{{ago .LastRun}}{{else}}never{{end}}</td>
+          <td>{{if .LastError}}<span class="badge bad">failing</span>{{else}}<span class="badge good">ok</span>{{end}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="empty">No sources registered. Add one with <code>skynetd source-add</code>.</p>
+  {{end}}
+</section>
+
+<section>
+  <h2>Recent changes</h2>
+  {{template "changes-table" .Changes}}
+</section>
+
+<section>
+  <h2>Latest observations</h2>
+  {{if .Recent}}
+  <div class="table">
+    <table>
+      <thead><tr><th>Observed</th><th>Kind</th><th>Entity</th><th>Fact</th></tr></thead>
+      <tbody>
+        {{range .Recent}}
+        <tr>
+          <td class="mono">{{when .ObservedAt}}</td>
+          <td class="kind">{{.Kind}}</td>
+          <td><a href="/entities/{{.EntityID}}">{{.Name}}</a> <span class="kind">{{.EntityKind}}</span></td>
+          <td class="mono snippet">{{.Snippet}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="empty">Nothing collected yet.</p>
+  {{end}}
+</section>
+
+<section class="queue">
+  <h2>Queue</h2>
+  <p class="inline-stats">
+    <span><strong>{{num .Queued}}</strong> queued</span>
+    <span><strong>{{num .Running}}</strong> running</span>
+    <span><strong>{{num .Failed}}</strong> failed</span>
+  </p>
+</section>
+{{template "foot" .}}{{end}}

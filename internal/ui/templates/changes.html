@@ -1,0 +1,7 @@
+{{define "changes"}}{{template "head" .}}
+<section>
+  <h2>Change feed</h2>
+  <p class="intro">Newest first, one row per diff. Open a row for the units behind it.</p>
+  {{template "changes-table" .Changes}}
+</section>
+{{template "foot" .}}{{end}}
