@@ -4,7 +4,7 @@ A personal watch platform: it collects from public places (git remotes, websites
 
 Spec: [docs/spec.md](docs/spec.md). UI mockup: [docs/ui-mockup.html](docs/ui-mockup.html).
 
-**Status: M1 + M2.** Ingest, the raw archive, the durable queue, versioned normalization, replay, the git connector, and page watching with anchor-based diffing. Discord, the graph, and the UI are still spec.
+**Status: M1 + M2 + M3.** Ingest, the raw archive, the durable queue, versioned normalization, replay, the git connector, page watching with anchor-based diffing, and a server-rendered UI over all of it. Discord, the JS diff, and the graph are still spec.
 
 ## What M1 is
 
@@ -56,6 +56,19 @@ make build
 ./bin/skynetd worker                                     # claims connector runs and diff jobs
 ```
 
+The UI is on the same listener as the ingest API: open <http://127.0.0.1:8080/>.
+
+| Route | What it answers |
+|---|---|
+| `/` | every source's cursor age, records, last run and failure state, plus the queue and the latest observations |
+| `/changes` | the change feed, newest first, one row per diff |
+| `/changes/{id}` | the units behind one diff: added, removed, modified, moved, with before/after text |
+| `/entities` | everything resolved, heaviest first |
+| `/entities/{id}` | one repo, person, or page: identifiers and a timeline of facts about it |
+| `/sources/{id}` | one source's runs, stats and last error |
+
+Pages are server-rendered and read-only; `?theme=dark` pins the theme when you want it reproducible.
+
 Inspect what landed:
 
 ```bash
@@ -77,6 +90,7 @@ internal/ingest/        POST /v1/ingest: auth, idempotency, decode, hand off
 internal/normalize/     versioned normalizers per record kind
 internal/connector/     child-process runner: run token, config, cursor, state dir
 internal/web/           page differ: block matching, significance, change sets
+internal/ui/            server-rendered pages: overview, changes, entities, sources
 connectors/git/         the git connector (python, stdlib only)
 connectors/web/         the web connector (python, stdlib only)
 docs/                   spec + UI mockup
@@ -119,6 +133,10 @@ two end-to-end tests drive the actual Python connectors:
   whose units carry before/after text. Ingest has to have scheduled the diff job in
   the same transaction as the record, so the test claims that job from the queue
   rather than calling the differ directly.
+
+The UI test boots the same stack, seeds a page change and a commit, and requests
+every route — so a broken query or a template typo fails the build rather than
+the person.
 
 ## Next
 

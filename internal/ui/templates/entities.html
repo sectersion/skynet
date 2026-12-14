@@ -1,0 +1,26 @@
+{{define "entities"}}{{template "head" .}}
+<section>
+  <h2>Entities</h2>
+  <p class="intro">Everything skynet has resolved, heaviest first. A repo, a person, and a page are the same kind of thing here.</p>
+  {{if .Entities}}
+  <div class="table">
+    <table>
+      <thead><tr><th>Entity</th><th>Kind</th><th class="num">Observations</th><th class="num">Identifiers</th><th>Last seen</th></tr></thead>
+      <tbody>
+        {{range .Entities}}
+        <tr>
+          <td><a href="/entities/{{.ID}}">{{.Name}}</a></td>
+          <td class="kind">{{.Kind}}</td>
+          <td class="num">{{num .Count}}</td>
+          <td class="num">{{num .Aliases}}</td>
+          <td class="mono">{{if .LastSeen}}{{when .LastSeen}}{{else}}—{{end}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="empty">No entities yet.</p>
+  {{end}}
+</section>
+{{template "foot" .}}{{end}}
