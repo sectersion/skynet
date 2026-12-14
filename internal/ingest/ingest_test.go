@@ -131,6 +131,54 @@ func TestIngestAuthAndIdempotency(t *testing.T) {
 	}
 }
 
+func TestWebPageIngestSchedulesADiffJob(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	if err := e.store.CreateSource(ctx, "web:example", "web", nil, "web-token"); err != nil {
+		t.Fatal(err)
+	}
+	body := []byte(`{"url":"https://example.com/","fetched_at":"2026-12-14T10:00:00Z","status":200,"content_type":"text/html","structure_hash":"abc","title":"Example","blocks":[{"anchor":"main/p[1]","tag":"p","role":"text","hash":"h1","text":"hello"}],"assets":[]}`)
+	payload, err := json.Marshal(map[string]any{
+		"source": "web:example",
+		"records": []any{map[string]any{
+			"external_id": "page:example",
+			"kind":        "web.page",
+			"media_type":  "application/json",
+			"body":        base64.StdEncoding.EncodeToString(body),
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, resp := post(t, e.server.URL, "web-token", payload)
+	if code != http.StatusOK {
+		t.Fatalf("ingest gave %d: %v", code, resp)
+	}
+
+	var kind, payloadJSON string
+	if err := e.store.Pool.QueryRow(ctx, `
+		select kind, payload::text from job where kind = 'diff.page' limit 1`).Scan(&kind, &payloadJSON); err != nil {
+		t.Fatalf("diff job not enqueued: %v", err)
+	}
+	var parsed map[string]any
+	if err := json.Unmarshal([]byte(payloadJSON), &parsed); err != nil {
+		t.Fatal(err)
+	}
+	if parsed["record_id"] == nil {
+		t.Fatalf("diff job payload lacks record_id: %s", payloadJSON)
+	}
+
+	// The page entity exists, which is what the differ resolves the URL against.
+	var url string
+	if err := e.store.Pool.QueryRow(ctx, `
+		select i.value from identifier i where i.scheme = 'page.url'`).Scan(&url); err != nil {
+		t.Fatal(err)
+	}
+	if url != "https://example.com/" {
+		t.Fatalf("page identifier=%q", url)
+	}
+}
+
 func TestUnknownNormalizerIsRejectedWithoutPartialWrites(t *testing.T) {
 	e := newEnv(t)
 	ctx := context.Background()

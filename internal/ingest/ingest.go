@@ -1,6 +1,7 @@
 package ingest
 
 import (
+	"context"
 	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
@@ -10,6 +11,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/sectersion/skynet/internal/auth"
 	"github.com/sectersion/skynet/internal/blob"
@@ -79,10 +82,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	batch := store.IngestBatch{
-		SourceID: req.Source,
-		RunID:    req.RunID,
-		Cursor:   req.Cursor,
-		Records:  make([]store.RawRecord, 0, len(req.Records)),
+		SourceID:  req.Source,
+		RunID:     req.RunID,
+		Cursor:    req.Cursor,
+		Records:   make([]store.RawRecord, 0, len(req.Records)),
+		FollowUps: scheduleFollowUps,
 	}
 	for i, rec := range req.Records {
 		if rec.ExternalID == "" || rec.Kind == "" {
@@ -147,6 +151,21 @@ func (h *Handler) authorize(r *http.Request, req request) error {
 		return errors.New("invalid token")
 	}
 	return nil
+}
+
+// scheduleFollowUps enqueues the work a record implies inside the ingest
+// transaction: a page fetch schedules a diff, so the job cannot exist without the
+// snapshot it operates on, and cannot be lost if the process dies right after.
+func scheduleFollowUps(ctx context.Context, tx pgx.Tx, rec store.RawRecord, recordID int64) error {
+	if rec.Kind != "web.page" {
+		return nil
+	}
+	payload, err := json.Marshal(map[string]any{"record_id": recordID})
+	if err != nil {
+		return err
+	}
+	return store.EnqueueTx(ctx, tx, "diff.page", nil,
+		fmt.Sprintf("diff:%d", recordID), 10, payload)
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {

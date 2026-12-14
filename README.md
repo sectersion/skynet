@@ -4,7 +4,7 @@ A personal watch platform: it collects from public places (git remotes, websites
 
 Spec: [docs/spec.md](docs/spec.md). UI mockup: [docs/ui-mockup.html](docs/ui-mockup.html).
 
-**Status: M1.** Ingest, the raw archive, the durable queue, versioned normalization, replay, and the git connector. Collection, diffing, the graph, and the UI are still spec.
+**Status: M1 + M2.** Ingest, the raw archive, the durable queue, versioned normalization, replay, the git connector, and page watching with anchor-based diffing. Discord, the graph, and the UI are still spec.
 
 ## What M1 is
 
@@ -16,6 +16,19 @@ connector (python)          core (go)                    postgres
     │   records + cursor       ├── normalize (versioned) ──▶ records, observations, entities
     │                          ├── advance cursor ──────────▶ cursor_state  (same transaction)
     └── exit                   └── queue: SKIP LOCKED, leases, backoff
+```
+
+M2 adds the other half of the pipeline:
+
+```
+web connector (python)            core (go)
+  fetch page ──▶ normalize into blocks (anchor + content hash)
+              ──▶ POST only when the structure hash changed
+                                     │
+                                     ├── ingest commits the record AND enqueues a diff job
+                                     ├── differ compares two snapshots: added / removed /
+                                     │   modified / moved units, weights, significance
+                                     └── change_set row + page.changed observation
 ```
 
 Four properties this code is built to keep:
@@ -37,8 +50,10 @@ make build
 ./bin/skynetd serve &                                    # ingest API on 127.0.0.1:8080
 ./bin/skynetd source-add -id git:acme/widget \
   -config '{"repos":["https://github.com/acme/widget.git"],"interval_s":300}'
+./bin/skynetd source-add -id web:acme -connector web \
+  -config '{"targets":["https://acme.example/pricing"],"interval_s":900}'
 ./bin/skynetd job-add -source git:acme/widget
-./bin/skynetd worker                                     # claims runs and executes the connector
+./bin/skynetd worker                                     # claims connector runs and diff jobs
 ```
 
 Inspect what landed:
@@ -48,6 +63,7 @@ Inspect what landed:
 psql $DATABASE_URL -c "select kind, count(*) from observation group by 1 order by 2 desc"
 psql $DATABASE_URL -c "select kind, count(*) from record group by 1"
 ./bin/skynetd replay -source git:acme/widget            # no-op until a normalizer version moves
+./bin/skynetd diffs -limit 20                           # page change sets, newest first
 ```
 
 ## Layout
@@ -60,7 +76,9 @@ internal/jobs/          durable queue: claim, lease, backoff, reap
 internal/ingest/        POST /v1/ingest: auth, idempotency, decode, hand off
 internal/normalize/     versioned normalizers per record kind
 internal/connector/     child-process runner: run token, config, cursor, state dir
+internal/web/           page differ: block matching, significance, change sets
 connectors/git/         the git connector (python, stdlib only)
+connectors/web/         the web connector (python, stdlib only)
 docs/                   spec + UI mockup
 ```
 
@@ -90,14 +108,20 @@ go test ./...
 ```
 
 The integration tests boot a real Postgres (`embedded-postgres`, downloaded once) and
-the end-to-end test drives the actual Python connector against a real git repo:
-initial import, an idle poll that must add nothing, a normal push, then a force-push
-that must be detected as `repo.history_rewritten` with the orphaned commit still
-present locally. That last assertion is the one that matters: the pin under
-`refs/skynet/seen/<sha>` is what stops the mirror from garbage-collecting the evidence.
+two end-to-end tests drive the actual Python connectors:
+
+- **git** against a real repo: initial import, an idle poll that must add nothing, a
+  normal push, then a force-push that must be detected as `repo.history_rewritten`
+  with the orphaned commit still present locally. The pin under
+  `refs/skynet/seen/<sha>` is what stops the mirror garbage-collecting the evidence.
+- **web** against a live page: the first fetch must be a baseline, an unchanged
+  refetch must post nothing at all, and a changed page must produce a change set
+  whose units carry before/after text. Ingest has to have scheduled the diff job in
+  the same transaction as the record, so the test claims that job from the queue
+  rather than calling the differ directly.
 
 ## Next
 
-M2 finishes the git connector's budget and politeness rules and adds the website
-scraper with the anchor-based diff (spec §10). The control plane is M4, deliberately
-after there is real data for it to control.
+The JS half of change detection: asset discovery from HTML and build manifests,
+structural diffing of bundles by declaration, and the literal diff of URLs and
+strings that makes a bundle change readable (spec §10.2). After that, Discord.
