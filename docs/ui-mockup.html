@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>skynet UI mockup: one screen to watch, steer, and read</title>
+  <style>
+    /* capy:page:start */
+/* Standalone page base stylesheet (inlined by scripts/inline.mjs).
+   Colors resolve from the viewer's theme variables first, then default light/dark tokens via light-dark(). */
+
+:root {
+  color-scheme: light dark;
+
+  --bg: var(--capy-bg, light-dark(#ffffff, #09090a));
+  --panel: var(--capy-panel, light-dark(#f6f6f8, #121213));
+  --card: var(--capy-card, light-dark(#ffffff, #18181a));
+  --card-hover: var(--capy-card-hover, light-dark(#f4f4f6, #1f1f20));
+  --popover: var(--capy-popover, light-dark(#ffffff, #222223));
+  --secondary: var(--capy-secondary, light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.08)));
+  --section: var(--capy-section, light-dark(rgba(0, 0, 0, 0.035), rgba(255, 255, 255, 0.04)));
+  --popover-hover: light-dark(rgba(0, 0, 0, 0.04), rgba(255, 255, 255, 0.065));
+  --input: var(--capy-input, var(--card));
+  --button: var(--capy-button, light-dark(#ffffff, rgba(255, 255, 255, 0.07)));
+  --button-hover: var(--capy-button-hover, light-dark(#f4f4f6, rgba(255, 255, 255, 0.1)));
+  --fill-strong: light-dark(#e1e1e3, #353537);
+  --overlay: light-dark(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.65));
+
+  --text: var(--capy-text, light-dark(#18181b, #ebebec));
+  --muted-1: var(--capy-muted-foreground-1, light-dark(#626268, #a3a3a6));
+  --muted-2: var(--capy-muted-foreground-2, light-dark(#76767c, #8e8e93));
+  --muted-3: var(--capy-muted-foreground-3, light-dark(#a4a4a8, #5d5d60));
+  --icon-muted: var(--capy-icon-muted, light-dark(#8d8d91, #5f5f62));
+
+  --border-1: var(--capy-border-1, light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.09)));
+  --border-2: var(--capy-border-2, light-dark(rgba(0, 0, 0, 0.13), rgba(255, 255, 255, 0.14)));
+  --border-3: var(--capy-border-3, light-dark(rgba(0, 0, 0, 0.19), rgba(255, 255, 255, 0.2)));
+
+  --primary: var(--capy-primary, light-dark(#3b5de8, #456af6));
+  --primary-ink: var(--capy-primary-ink, light-dark(#3550d6, #7699fb));
+  --primary-text: var(--capy-primary-text, #ffffff);
+  --primary-soft: color-mix(in srgb, var(--primary) 10%, transparent);
+  --ring: var(--primary);
+  --destructive: var(--capy-destructive, light-dark(#c7332f, #e5534b));
+  --success: var(--capy-success, light-dark(#1f9d3a, #3fb950));
+  --warning: var(--capy-warning-fg, light-dark(#946900, #e8c547));
+  --warning-fg: var(--warning);
+  --destructive-soft: color-mix(in srgb, var(--destructive) 18%, transparent);
+  --info: var(--capy-info, light-dark(#0b7fe0, #4aa3f5));
+
+  --chart-1: var(--capy-chart-1, var(--primary));
+  --chart-2: var(--capy-chart-2, light-dark(#c9c9cf, #5a5a64));
+  --chart-grid: var(--border-1);
+
+  --sh-plate: 0 1px 2px light-dark(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.3));
+  --sh-card:
+    0 0 0 0.5px light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.07)),
+    0 1px 2px light-dark(rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.3));
+  --sh-overlay:
+    0 0 0 0.5px var(--border-2), 0 8px 24px light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.5));
+
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-card: 10px;
+  --radius-panel: 10px;
+
+  --font-sans:
+    Inter, "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial,
+    sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  color: var(--text);
+  background: var(--bg);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  font-weight: 450;
+  font-feature-settings: "cv01", "cv05", "cv08", "ss03";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-weight: 560;
+  text-wrap: balance;
+}
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+a {
+  color: var(--primary-ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+a:hover {
+  text-decoration-color: currentColor;
+}
+strong,
+b {
+  font-weight: 560;
+}
+code,
+kbd,
+pre,
+samp {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+img,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+::selection {
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+}
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+.muted {
+  color: var(--muted-1);
+}
+
+/* Charts drawn by chart.js; sit directly on the page canvas. */
+.chart {
+  padding: 8px 0 4px;
+}
+.chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 18px;
+}
+.chart-head h3 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+.chart-head p {
+  font-size: 13.5px;
+  color: var(--muted-2);
+}
+.chart .plot {
+  font-size: 12px;
+}
+.chart svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.chart .grid {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+.chart .zero {
+  stroke: var(--border-2);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+.chart .axis {
+  fill: var(--muted-2);
+  font-family: var(--font-sans);
+  font-size: 1em;
+  font-variant-numeric: tabular-nums;
+}
+.chart .legend {
+  fill: var(--muted-1);
+  font-family: var(--font-sans);
+  font-size: 1em;
+}
+.chart .bar {
+  fill: var(--chart-2);
+}
+.chart .bar.hot {
+  fill: var(--chart-1);
+}
+.chart .line {
+  fill: none;
+  stroke: var(--chart-1);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.chart .line.muted {
+  stroke: var(--chart-2);
+}
+.chart .area {
+  fill: color-mix(in srgb, var(--chart-1) 10%, transparent);
+}
+.chart .dot {
+  fill: var(--chart-1);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+.chart .label {
+  fill: var(--text);
+  font-family: var(--font-sans);
+  font-size: 1em;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.chart .label.muted {
+  fill: light-dark(#525259, #c4c4ca);
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Capy page stylesheet: documents, reports, dashboards, comparisons. Goes under style.css in the same <style>. */
+
+.page {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 56px 40px 96px;
+}
+.page.wide {
+  max-width: 1200px;
+}
+.prose,
+.doc-head,
+.page > p,
+.page > ul,
+.page > ol,
+section > p,
+section > ul,
+section > ol,
+section > h2,
+section > h3,
+section > .intro {
+  max-width: 680px;
+}
+
+.doc-head {
+  margin: 0 0 48px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--border-1);
+}
+.doc-head:has(+ .contents),
+.doc-head:has(+ .stats),
+.doc-head:has(+ section > .stats:first-child) {
+  margin-bottom: 28px;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.kicker {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--muted-1);
+}
+.title {
+  font-size: 38px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  max-width: 24ch;
+}
+.lede {
+  margin-top: 16px;
+  font-size: 18px;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  color: var(--muted-1);
+}
+.lede strong {
+  color: var(--text);
+  font-weight: 500;
+}
+.byline {
+  margin-top: 18px;
+  font-size: 13.5px;
+  color: var(--muted-2);
+}
+
+section {
+  margin-top: 56px;
+  scroll-margin-top: 28px;
+}
+.doc-head + section,
+.contents + section {
+  margin-top: 0;
+}
+section > h2,
+.h2 {
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.022em;
+}
+section > h2 + *,
+.h2 + * {
+  margin-top: 14px;
+}
+.intro,
+section > .lede {
+  margin-top: 10px;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--muted-1);
+}
+h3 {
+  font-size: 17px;
+  line-height: 1.35;
+  letter-spacing: -0.012em;
+  margin: 32px 0 0;
+  scroll-margin-top: 28px;
+}
+h3 + * {
+  margin-top: 8px;
+}
+section > p + p,
+.prose > p + p,
+section > :is(ul, ol, pre, blockquote) + p {
+  margin-top: 16px;
+}
+section ul,
+section ol,
+.prose ul,
+.prose ol {
+  margin: 16px 0 0;
+  padding-left: 1.3em;
+}
+section li + li,
+.prose li + li {
+  margin-top: 8px;
+}
+li::marker {
+  color: var(--muted-3);
+}
+section > * + .block,
+.block + * {
+  margin-top: 32px;
+}
+.block {
+  margin-top: 32px;
+}
+
+:not(pre) > code {
+  padding: 1px 5px;
+  border-radius: var(--radius-sm);
+  background: var(--secondary);
+  font-size: 0.86em;
+}
+pre {
+  margin: 20px 0 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  border-radius: 8px;
+  border: 1px solid var(--border-1);
+  background: var(--panel);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+pre code {
+  padding: 0;
+  background: none;
+  font-size: inherit;
+}
+blockquote {
+  margin: 24px 0 0;
+  padding: 0 0 0 20px;
+  border-left: 2px solid var(--border-2);
+  color: var(--muted-1);
+  font-size: 17px;
+}
+hr {
+  margin: 44px 0;
+  border: 0;
+  border-top: 1px solid var(--border-1);
+}
+
+.contents {
+  max-width: 680px;
+  margin: 0 0 48px;
+  padding: 4px 0;
+  border-top: 1px solid var(--border-1);
+  border-bottom: 1px solid var(--border-1);
+}
+.doc-head + .contents {
+  margin-top: 0;
+}
+.contents ol {
+  list-style: none;
+  margin: 0;
+  padding: 12px 0;
+  columns: 2;
+  column-gap: 48px;
+  counter-reset: c;
+}
+.contents li {
+  break-inside: avoid;
+  counter-increment: c;
+}
+.contents a {
+  display: flex;
+  gap: 14px;
+  padding: 5px 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--muted-1);
+  text-decoration: none;
+}
+.contents a::before {
+  content: counter(c, decimal-leading-zero);
+  flex: none;
+  color: var(--muted-3);
+  font-variant-numeric: tabular-nums;
+}
+.contents a:hover {
+  color: var(--text);
+}
+
+.cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 28px 44px;
+}
+.cols.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cols.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.cols.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.col {
+  min-width: 0;
+}
+.col > h3 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+.col > p {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--muted-1);
+}
+.col > * + * {
+  margin-top: 6px;
+}
+
+.card {
+  padding: 20px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-1);
+  background: var(--panel);
+}
+.card > h3 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+.card > p {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--muted-1);
+}
+.card > * + * {
+  margin-top: 6px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 14px;
+}
+.cards.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.note {
+  max-width: 680px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--muted-1);
+}
+.note > strong:first-child {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text);
+  font-weight: 560;
+}
+.note[data-kind="warning"] > strong:first-child {
+  color: var(--warning);
+}
+.note[data-kind="danger"] > strong:first-child {
+  color: var(--destructive);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 24px 32px;
+  padding: 22px 0;
+  border-top: 1px solid var(--border-1);
+  border-bottom: 1px solid var(--border-1);
+}
+.stat {
+  min-width: 0;
+}
+.stat .label {
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--muted-1);
+}
+.stat .value {
+  margin-top: 8px;
+  font-size: 36px;
+  line-height: 1.05;
+  font-weight: 560;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.stat .value small,
+.stat .value .unit {
+  margin-left: 0;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--muted-1);
+}
+.stat .delta {
+  margin-top: 8px;
+  font-size: 13.5px;
+  color: var(--muted-2);
+  font-variant-numeric: tabular-nums;
+}
+.good,
+.up,
+.compare td.good,
+.compare td.up {
+  color: var(--success);
+}
+.bad,
+.down,
+.compare td.bad,
+.compare td.down {
+  color: var(--destructive);
+}
+
+.table {
+  overflow-x: auto;
+}
+.table.card {
+  padding: 8px 20px 4px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.45;
+}
+th {
+  padding: 12px 16px 10px 0;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted-1);
+  border-bottom: 1px solid var(--border-2);
+  white-space: nowrap;
+}
+td {
+  padding: 13px 16px 13px 0;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border-1);
+}
+tr:last-child td {
+  border-bottom: 0;
+}
+th:last-child,
+td:last-child {
+  padding-right: 0;
+}
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+td .sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--muted-2);
+}
+td.lead {
+  font-weight: 500;
+}
+.caption,
+figcaption {
+  margin-top: 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted-2);
+}
+
+.compare th.pick,
+.compare td.pick {
+  color: var(--text);
+}
+.compare th.pick {
+  color: var(--primary-ink);
+}
+.compare td {
+  color: var(--muted-1);
+}
+.compare td.lead {
+  color: var(--text);
+}
+
+figure {
+  margin: 0;
+}
+.diagram {
+  padding: 8px 0;
+  overflow-x: auto;
+}
+.diagram .node {
+  fill: var(--panel);
+  stroke: var(--border-3);
+  stroke-width: 1;
+}
+.diagram .node.hot {
+  stroke: var(--primary);
+}
+.diagram .node.warn {
+  stroke: var(--warning);
+}
+.diagram .node.danger {
+  stroke: var(--destructive);
+}
+.diagram .edge {
+  fill: none;
+  stroke: var(--muted-3);
+  stroke-width: 1.25;
+}
+.diagram .edge.hot {
+  stroke: var(--primary);
+}
+.diagram .edge.warn {
+  stroke: var(--warning);
+}
+.diagram .edge.danger {
+  stroke: var(--destructive);
+}
+.diagram .arrow {
+  fill: var(--muted-3);
+}
+.diagram .arrow.hot {
+  fill: var(--primary);
+}
+.diagram .arrow.warn {
+  fill: var(--warning);
+}
+.diagram .arrow.danger {
+  fill: var(--destructive);
+}
+.diagram .t {
+  fill: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+}
+.diagram .s {
+  fill: var(--muted-1);
+  font-family: var(--font-sans);
+  font-size: 12px;
+}
+
+.shot img {
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--border-1);
+}
+.shot-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.shot-zoom {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+dialog.lightbox {
+  max-width: min(94vw, 1320px);
+  max-height: 92vh;
+  padding: 12px;
+  border: 1px solid var(--border-2);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: var(--sh-overlay);
+}
+dialog.lightbox::backdrop {
+  background: var(--overlay);
+}
+dialog.lightbox img {
+  max-height: 82vh;
+  width: auto;
+  margin: 0 auto;
+  border-radius: 6px;
+}
+.on-dark {
+  display: none;
+}
+:root[data-theme="dark"] .on-light {
+  display: none;
+}
+:root[data-theme="dark"] .on-dark {
+  display: block;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .on-light {
+    display: none;
+  }
+  :root:not([data-theme]) .on-dark {
+    display: block;
+  }
+}
+
+.tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid var(--border-1);
+  background: var(--section);
+}
+.tabs button {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted-1);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  transition:
+    color var(--duration-fast),
+    background var(--duration-fast);
+}
+.tabs button:hover {
+  color: var(--text);
+}
+.tabs button[aria-selected="true"],
+.tabs button[aria-pressed="true"],
+.tabs button.active {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--sh-plate);
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.timeline li {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 4px 24px;
+  padding: 16px 0;
+  border-top: 1px solid var(--border-1);
+}
+.timeline li:last-child {
+  border-bottom: 1px solid var(--border-1);
+}
+.timeline .when {
+  font-size: 14px;
+  color: var(--muted-2);
+  font-variant-numeric: tabular-nums;
+}
+.timeline .what {
+  font-weight: 560;
+}
+.timeline .detail {
+  grid-column: 2;
+  font-size: 15px;
+  color: var(--muted-1);
+}
+.timeline li[data-state="current"] .when {
+  color: var(--primary-ink);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--muted-1);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  vertical-align: 2px;
+}
+.badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--badge-dot, var(--muted-3));
+}
+.badge[data-color="accent"] {
+  --badge-dot: var(--primary);
+}
+.badge[data-color="success"] {
+  --badge-dot: var(--success);
+}
+.badge[data-color="warning"] {
+  --badge-dot: var(--warning);
+}
+.badge[data-color="danger"] {
+  --badge-dot: var(--destructive);
+}
+
+kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  box-shadow:
+    0 0 0 0.5px var(--border-2),
+    0 1px 0 var(--border-2);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.footnotes {
+  max-width: 680px;
+  margin-top: 56px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--muted-2);
+}
+.page > footer {
+  max-width: 680px;
+  margin-top: 40px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-1);
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--muted-2);
+}
+.footnotes ol {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.footnotes li + li {
+  margin-top: 6px;
+}
+sup {
+  line-height: 0;
+  font-size: 11px;
+}
+sup a {
+  text-decoration: none;
+  padding: 0 1px;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 32px;
+}
+
+@media (max-width: 900px) {
+  .cols.four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .page {
+    padding: 40px 20px 80px;
+  }
+  .doc-head {
+    margin-bottom: 40px;
+  }
+  .title {
+    font-size: 32px;
+    letter-spacing: -0.03em;
+  }
+  .lede {
+    font-size: 17px;
+  }
+  section {
+    margin-top: 48px;
+  }
+  section > h2,
+  .h2 {
+    font-size: 22px;
+  }
+  .contents {
+    display: none;
+  }
+  .split,
+  .shot-pair,
+  .cols.two,
+  .cols.three,
+  .cols.four,
+  .cards.two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 16px;
+    padding: 18px 0;
+  }
+  .stat .value {
+    font-size: 28px;
+  }
+  .card {
+    padding: 16px;
+  }
+  .table.card {
+    padding: 4px 16px;
+  }
+  .timeline li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .timeline .detail {
+    grid-column: 1;
+  }
+}
+
+@media print {
+  :root {
+    color-scheme: light;
+  }
+  html,
+  body {
+    background: #fff;
+  }
+  .page {
+    max-width: none;
+    padding: 0;
+  }
+  .stats,
+  .chart,
+  .diagram,
+  .note,
+  .card,
+  pre {
+    break-inside: avoid;
+  }
+  section > h2,
+  h3 {
+    break-after: avoid;
+  }
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 9pt;
+    color: #555;
+  }
+  @page {
+    margin: 0.75in;
+  }
+}
+/* capy:page:end */
+  </style>
+  <style>
+    .panel[hidden] { display: none; }
+    .doc-head + .tabs { margin-top: 2px; }
+    .panel > .intro { margin-top: 18px; }
+
+    .form {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: 2.2fr 1fr 1fr;
+      align-items: end;
+      margin-top: 6px;
+    }
+    .form .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .form label { font-size: 12px; color: var(--muted-1); }
+    .form input,
+    .form select {
+      font: inherit;
+      font-size: 14px;
+      color: var(--text);
+      background: var(--input);
+      border: 1px solid var(--border-2);
+      border-radius: var(--radius);
+      padding: 8px 10px;
+      width: 100%;
+    }
+    .form .actions { display: flex; gap: 10px; grid-column: 1 / -1; }
+    .btn {
+      font: inherit;
+      font-size: 13px;
+      padding: 8px 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-2);
+      background: var(--button);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .btn.primary { background: var(--primary); color: var(--primary-text); border-color: transparent; }
+    .btn.quiet { color: var(--muted-1); }
+    .table .btn { font-size: 12px; padding: 4px 9px; color: var(--muted-1); }
+    .form .actions { align-items: center; }
+
+    .rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+    .rank li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: baseline; }
+    .rank .n { color: var(--muted-3); font-variant-numeric: tabular-nums; font-size: 13px; }
+    .rank .why { display: block; color: var(--muted-1); font-size: 13px; margin-top: 2px; }
+    .rank code { font-size: 12px; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+    .chip {
+      font: inherit; font-size: 12px; padding: 5px 10px; border-radius: 999px;
+      border: 1px solid var(--border-2); background: var(--button); color: var(--muted-1);
+    }
+    .chip[aria-pressed="true"] { color: var(--text); border-color: var(--border-3); background: var(--secondary); }
+
+    .av {
+      width: 22px; height: 22px; border-radius: 50%;
+      display: inline-grid; place-items: center; vertical-align: -6px; margin-right: 7px;
+      background: var(--secondary); color: var(--muted-1);
+      font-size: 10px; letter-spacing: 0.02em;
+    }
+    .mono { font-family: var(--font-mono); font-size: 12px; color: var(--muted-1); }
+
+    .ident { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+    .ident li {
+      font-size: 12px; padding: 4px 9px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border-1); color: var(--muted-1);
+    }
+    .ident b { color: var(--text); font-weight: 500; margin-right: 6px; }
+    .ident .s { color: var(--muted-3); margin-left: 8px; }
+
+    .gauge { display: flex; align-items: center; gap: 10px; }
+    .gauge .track { flex: 1; height: 6px; background: var(--secondary); border-radius: 3px; overflow: hidden; }
+    .gauge .fill { height: 100%; background: var(--primary); }
+    .gauge .fill.warn { background: var(--warning); }
+    @media (max-width: 720px) {
+      .form { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page wide">
+    <header class="doc-head">
+      <p class="kicker">skynet · UI mockup</p>
+      <h1 class="title">One screen to watch the wire, steer the crawler, and read a person</h1>
+      <p class="lede">The control plane and the big-data view in one app: <strong>3,207 accounts tracked, 8,412 nodes queued</strong>, and a live tail that keeps scrolling while you retune the budget.</p>
+      <p class="byline">Mockup for review, December 14, 2026</p>
+    </header>
+
+    <div class="tabs block" role="tablist" aria-label="Mockup screens">
+      <button type="button" role="tab" aria-selected="true" data-tab="view">Big-data view</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="seeds">Seeds &amp; crawler</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="discord">Discord scope</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="tail">Live tail</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="feed">Change feed</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="entity">Entity</button>
+    </div>
+
+    <section id="panel-view" class="panel" role="tabpanel" aria-label="Big-data view">
+      <div class="stats block">
+        <div class="stat">
+          <div class="label">Observations / min</div>
+          <div class="value">612</div>
+          <div class="delta"><span class="good">+9.4%</span> vs yesterday</div>
+        </div>
+        <div class="stat">
+          <div class="label">Frontier queued</div>
+          <div class="value">8,412</div>
+          <div class="delta">depth ≤ 3, 214 refused</div>
+        </div>
+        <div class="stat">
+          <div class="label">Accounts tracked</div>
+          <div class="value">3,207<small>/5,000</small></div>
+          <div class="delta">ceiling 64% used</div>
+        </div>
+        <div class="stat">
+          <div class="label">Budget this hour</div>
+          <div class="value">3,410<small>/5,000</small></div>
+          <div class="delta"><span class="bad">68%</span> of the token allowance</div>
+        </div>
+      </div>
+
+      <figure class="chart block" aria-label="Observations per minute over the last 24 hours" data-chart='{"type":"line","labels":["00:00","02:00","04:00","06:00","08:00","10:00","12:00","14:00","16:00","18:00","20:00","22:00"],"values":[188,142,126,204,318,486,702,790,745,688,640,612],"highlight":[-1]}'>
+        <div class="chart-head">
+          <h3>Observations per minute</h3>
+          <p>Last 24 hours, all sources</p>
+        </div>
+        <div class="plot"></div>
+      </figure>
+
+      <div class="split block">
+        <div class="table">
+          <table>
+            <thead>
+              <tr><th>Workload</th><th class="num">Used</th><th class="num">Cap</th><th class="num">Share</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="lead">Monitoring</td><td class="num">1,980</td><td class="num">2,500</td><td class="num">58%</td></tr>
+              <tr><td class="lead">Crawl frontier</td><td class="num">1,190</td><td class="num">1,750</td><td class="num">35%</td></tr>
+              <tr><td class="lead">Backfill / repair</td><td class="num">240</td><td class="num">750</td><td class="num">7%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <h3 class="h">Next in the frontier</h3>
+          <ol class="rank">
+            <li><span class="n">1</span><span><code>github:n8-harper</code><span class="why">contributed to seed repo acme/skynet-core · depth 1</span></span></li>
+            <li><span class="n">2</span><span><code>site:harper.dev</code><span class="why">bio link on discord 1182…4491 · depth 1</span></span></li>
+            <li><span class="n">3</span><span><code>org:harper-labs</code><span class="why">owner of repo n8-harper/ledger · depth 2</span></span></li>
+            <li><span class="n">4</span><span><code>github:kade-m</code><span class="why">mutual follow with n8-harper · depth 2</span></span></li>
+            <li><span class="n">5</span><span><code>site:linktr.ee/kade</code><span class="why">aggregator, 6 links behind it · depth 3</span></span></li>
+            <li><span class="n">6</span><span><code>guild:the-tinkerers</code><span class="why">invite resolved, not joined · discovery only</span></span></li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="table block">
+        <table>
+          <thead>
+            <tr><th>Source</th><th>Last change</th><th class="num">Records today</th><th class="num">Requests/hr</th><th>State</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="lead">git · 12 remotes</td><td>4 min ago</td><td class="num">1,842</td><td class="num">310</td><td><span class="badge" data-color="success">Healthy</span></td></tr>
+            <tr><td class="lead">github crawler</td><td>streaming</td><td class="num">6,904</td><td class="num">1,190</td><td><span class="badge" data-color="success">Healthy</span></td></tr>
+            <tr><td class="lead">sites · 9 targets</td><td>18 min ago</td><td class="num">113</td><td class="num">288</td><td><span class="badge" data-color="warning">1 changed</span></td></tr>
+            <tr><td class="lead">discord · 14 guilds</td><td>11 s ago</td><td class="num">1,142</td><td class="num">96</td><td><span class="badge" data-color="success">Live</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="caption">Mockup data. In the built app these counters refresh every few seconds and every row links to the records behind it.</p>
+    </section>
+
+    <section id="panel-seeds" class="panel" role="tabpanel" aria-label="Seeds and crawler" hidden>
+      <h2 class="h">Add a seed</h2>
+      <p class="intro">Paste a URL and the form tells you what it will cost before you commit. The estimate is the whole point: twenty site targets at 60 seconds quietly demote monitoring to 30-minute freshness.</p>
+
+      <div class="form block">
+        <div class="field">
+          <label for="seed-url">Repo, org, profile, site, or guild</label>
+          <input id="seed-url" type="text" value="https://github.com/harper-labs" readonly>
+        </div>
+        <div class="field">
+          <label for="seed-depth">Depth</label>
+          <select id="seed-depth"><option>1</option><option selected>2</option><option>3</option></select>
+        </div>
+        <div class="field">
+          <label for="seed-cadence">Cadence</label>
+          <select id="seed-cadence"><option>15 min</option><option selected>30 min</option><option>2 h</option></select>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn primary">Preview cost</button>
+          <button type="button" class="btn">Add as watch-only</button>
+          <span class="mono">est. +418 req/hr · reachable accounts 60–120</span>
+        </div>
+      </div>
+
+      <aside class="note block" data-kind="warning">
+        <strong>Projected</strong>
+        Adding at depth 2 would take the crawl to 1,608 of its 1,750 cap. Monitoring keeps its 50% floor, so freshness holds at 30 seconds for watched repos and 15 minutes for cold ones.
+      </aside>
+
+      <div class="table block">
+        <table>
+          <thead>
+            <tr><th>Seed</th><th>Policy</th><th class="num">Nodes</th><th class="num">Requests/hr</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="lead">acme/skynet-core</td><td>expand · depth 3 · 30 s</td><td class="num">1,204</td><td class="num">612</td><td><button type="button" class="btn quiet">Pause</button></td></tr>
+            <tr><td class="lead">harper-labs</td><td>expand · depth 2 · 30 min</td><td class="num">488</td><td class="num">418</td><td><button type="button" class="btn quiet">Pause</button></td></tr>
+            <tr><td class="lead">harper.dev</td><td>watch-only · 15 min</td><td class="num">1</td><td class="num">4</td><td><button type="button" class="btn quiet">Pause</button></td></tr>
+            <tr><td class="lead">linktr.ee/kade</td><td>watch-only · 6 h</td><td class="num">1</td><td class="num">1</td><td><button type="button" class="btn quiet">Promote</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 class="h">Refused, and why</h2>
+      <div class="table block">
+        <table>
+          <thead><tr><th>Node</th><th>Refused by</th><th>Would need</th></tr></thead>
+          <tbody>
+            <tr><td class="lead"><code>github:torvalds</code></td><td>follow cap, 50 per user</td><td>manual seed</td></tr>
+            <tr><td class="lead"><code>github:huge-org</code></td><td>account ceiling, 5,000 reached</td><td>ceiling raise</td></tr>
+            <tr><td class="lead"><code>repo:acme/archived-2019</code></td><td>depth 4</td><td>depth 5 on this seed</td></tr>
+            <tr><td class="lead"><code>site:cdn.acme.io</code></td><td>asset host, not a page</td><td>nothing: correct refusal</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="caption">Refusals are recorded, never silent. The frontier's shape is explainable: "not crawled: depth 4" is a different fact from "never seen".</p>
+    </section>
+
+    <section id="panel-discord" class="panel" role="tabpanel" aria-label="Discord scope" hidden>
+      <h2 class="h">Everything the account can see</h2>
+      <p class="intro">Nothing to enrol. Every guild and channel the account sits in is watched from the moment a message arrives, and muting is a normalisation filter, so a muted channel is still archived and can be un-muted retroactively.</p>
+
+      <div class="stats block">
+        <div class="stat"><div class="label">Guilds</div><div class="value">14</div><div class="delta">2 joined this week</div></div>
+        <div class="stat"><div class="label">Channels</div><div class="value">212</div><div class="delta">9 muted</div></div>
+        <div class="stat"><div class="label">Messages today</div><div class="value">1,142</div><div class="delta">peak 2,410 on Nov 30</div></div>
+        <div class="stat"><div class="label">Gateway</div><div class="value">1</div><div class="delta"><span class="good">resumed</span> twice in 7 days</div></div>
+      </div>
+
+      <div class="table block">
+        <table>
+          <thead><tr><th>Guild</th><th class="num">Channels</th><th class="num">Msgs today</th><th class="num">Members seen</th><th>State</th></tr></thead>
+          <tbody>
+            <tr><td class="lead">the-tinkerers</td><td class="num">42</td><td class="num">684</td><td class="num">318</td><td><span class="badge" data-color="success">Live</span></td></tr>
+            <tr><td class="lead">rust-embedded</td><td class="num">28</td><td class="num">241</td><td class="num">1,204</td><td><span class="badge" data-color="success">Live</span></td></tr>
+            <tr><td class="lead">ledger-devs</td><td class="num">12</td><td class="num">93</td><td class="num">76</td><td><span class="badge" data-color="success">Live</span></td></tr>
+            <tr><td class="lead">meshbuilders</td><td class="num">31</td><td class="num">61</td><td class="num">402</td><td><span class="badge">3 channels muted</span></td></tr>
+            <tr><td class="lead">quiet-lab</td><td class="num">7</td><td class="num">0</td><td class="num">0</td><td><span class="badge" data-color="warning">Quiet 6 days</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="caption">Forward-only cursors: history before enrolment does not exist, and a disconnect is filled only forward from the last message id, never backward.</p>
+    </section>
+
+    <section id="panel-tail" class="panel" role="tabpanel" aria-label="Live tail" hidden>
+      <h2 class="h">The wire</h2>
+      <p class="intro">Every observation as it lands, filterable by kind. A readable firehose rather than a log scroll: each row is a fact about an entity, already normalised.</p>
+
+      <div class="chips block" aria-label="Filters">
+        <button type="button" class="chip" aria-pressed="true">all</button>
+        <button type="button" class="chip" aria-pressed="false">git</button>
+        <button type="button" class="chip" aria-pressed="false">discord</button>
+        <button type="button" class="chip" aria-pressed="false">site</button>
+        <button type="button" class="chip" aria-pressed="false">profile link</button>
+      </div>
+
+      <div class="table block">
+        <table>
+          <thead><tr><th>Time</th><th>Source</th><th>Entity</th><th>Fact</th></tr></thead>
+          <tbody>
+            <tr><td class="num mono">22:41:07</td><td>git</td><td><span class="av">SC</span>acme/skynet-core</td><td>commit <code>8f2c1a</code> touched <code>pkg/index/segment.go</code></td></tr>
+            <tr><td class="num mono">22:41:04</td><td>discord</td><td><span class="av">NH</span>n8-harper</td><td>authored 84 chars in <code>#dev-tools</code></td></tr>
+            <tr><td class="num mono">22:40:58</td><td>discord</td><td><span class="av">NH</span>n8-harper</td><td>bio now links <code>harper.dev/notes</code></td></tr>
+            <tr><td class="num mono">22:40:51</td><td>site</td><td><span class="av">H</span>harper.dev</td><td>bundle changed: 3 functions, new <code>/api/v2/profile</code></td></tr>
+            <tr><td class="num mono">22:40:33</td><td>crawler</td><td><span class="av">KL</span>harper-labs</td><td>public member added, depth 2</td></tr>
+            <tr><td class="num mono">22:40:19</td><td>git</td><td><span class="av">KL</span>kade-m/ledger</td><td>ref <code>main</code> moved, 3 commits, non-fast-forward</td></tr>
+            <tr><td class="num mono">22:40:02</td><td>discord</td><td><span class="av">MB</span>#meshbuilders</td><td>message deleted, tombstone kept, 312 chars</td></tr>
+            <tr><td class="num mono">22:39:47</td><td>site</td><td><span class="av">L</span>linktr.ee/kade</td><td>6 links expanded into seeds</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="caption">Filters are inert in this mockup; only the screen tabs switch.</p>
+    </section>
+
+    <section id="panel-feed" class="panel" role="tabpanel" aria-label="Change feed" hidden>
+      <h2 class="h">What changed, ranked by significance</h2>
+      <p class="intro">Page edits, bundle changes and commits arrive in one feed, in one shape: units added, removed and modified, each with the evidence behind it.</p>
+
+      <ol class="timeline block">
+        <li data-state="current"><span class="when">22:40</span><span class="what">kade-m/ledger · history rewritten <span class="badge" data-color="danger">High</span></span><span class="detail">3 commits orphaned on <code>main</code>, all pinned locally under <code>refs/skynet/seen/*</code> before upstream could prune them.</span></li>
+        <li data-state="done"><span class="when">22:38</span><span class="what">harper.dev · code <span class="badge" data-color="warning">0.74</span></span><span class="detail">Bundle 4c91 changed 3 functions, added literal <code>/api/v2/profile</code>, removed a deprecated error string.</span></li>
+        <li data-state="done"><span class="when">21:12</span><span class="what">acme/skynet-core · dependency <span class="badge">0.41</span></span><span class="detail">Lockfile +2 packages, one indirect bump in <code>compress/</code>.</span></li>
+        <li data-state="done"><span class="when">19:47</span><span class="what">#dev-tools · text <span class="badge">0.22</span></span><span class="detail">42 messages, 2 edits and 1 deletion, all revisions retained.</span></li>
+        <li data-state="done"><span class="when">18:03</span><span class="what">harper.dev · text <span class="badge">0.12</span></span><span class="detail">Copy change in the pricing block; ad slot and nonce churn stripped before diffing.</span></li>
+      </ol>
+    </section>
+
+    <section id="panel-entity" class="panel" role="tabpanel" aria-label="Entity" hidden>
+      <h2 class="h">Nate Harper <span class="badge" data-color="accent">person</span></h2>
+      <p class="intro">Three accounts resolved into one entity, with every identifier carrying its strength and every edge carrying the evidence that produced it.</p>
+
+      <ul class="ident block">
+        <li><b>github.user_id</b> 44198210<span class="s">strong</span></li>
+        <li><b>github.login</b> n8-harper<span class="s">medium</span></li>
+        <li><b>discord.user_id</b> 1182…4491<span class="s">strong</span></li>
+        <li><b>site</b> harper.dev<span class="s">medium</span></li>
+        <li><b>avatar_hash</b> 7f2c…be09<span class="s">weak</span></li>
+      </ul>
+
+      <div class="cols two block">
+        <div class="col">
+          <h3>Why these are one person</h3>
+          <p>Same avatar hash on GitHub and Discord, <code>harper.dev</code> in both bios, and commits authored under the same email domain. Confirmed in the review queue 11 days ago; reversible with one split.</p>
+        </div>
+        <div class="col">
+          <h3>Activity now</h3>
+          <p>612 observations this week against an EWMA baseline of 410. Last quiet stretch 3 days. Presence sessions put the active window at 14:00–02:00 Central.</p>
+        </div>
+      </div>
+
+      <div class="table block">
+        <table>
+          <thead><tr><th>Connection</th><th>Strength</th><th class="num">Score</th><th>Named features</th></tr></thead>
+          <tbody>
+            <tr><td class="lead">kade-m</td><td><span class="badge" data-color="success">strong</span></td><td class="num">0.86</td><td>mutual follow · 14 commits to acme/skynet-core · same org harper-labs</td></tr>
+            <tr><td class="lead">0xrowan</td><td><span class="badge" data-color="success">strong</span></td><td class="num">0.71</td><td>co-owner harper-labs · 31 messages in #dev-tools · shared repo</td></tr>
+            <tr><td class="lead">#the-tinkerers</td><td><span class="badge">moderate</span></td><td class="num">0.44</td><td>channel overlap · mentioned twice · no direct interaction</td></tr>
+            <tr><td class="lead">site:ledger.tools</td><td><span class="badge">moderate</span></td><td class="num">0.38</td><td>bio link, first seen Nov 2 · same domain as kade-m's bio</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="caption">A score without its reasons would be a rumor with a decimal point; every row above can be opened down to the record.</p>
+    </section>
+
+    <footer>skynet UI mockup, v1. Screens follow §16 of the spec: control plane, big-data view, and read surfaces in one app. Static markup, no backend.</footer>
+  </main>
+  <script>
+    /* capy:chart:start */
+(function () {
+  var NS = "http://www.w3.org/2000/svg";
+  function el(name, attrs, text) {
+    var node = document.createElementNS(NS, name);
+    for (var key in attrs) node.setAttribute(key, attrs[key]);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  function nice(span) {
+    var raw = span / 4;
+    var step = Math.pow(10, Math.floor(Math.log10(raw || 1)));
+    var options = [1, 2, 2.5, 5, 10];
+    for (var i = 0; i < options.length; i++)
+      if (span / (options[i] * step) <= 4.0001) return options[i] * step;
+    return 10 * step;
+  }
+  function draw(figure) {
+    var spec = JSON.parse(figure.getAttribute("data-chart"));
+    var holder = figure.querySelector(".plot");
+    var width = holder.clientWidth;
+    if (width === 0) return;
+    var series = spec.series || [{ name: spec.name || "", values: spec.values }];
+    var all = series.reduce(function (acc, s) {
+      return acc.concat(s.values);
+    }, []);
+    var hasFrac = all.some(function (v) {
+      return Math.abs(v) < 1000 && Math.abs(v % 1) > 1e-9;
+    });
+    var valDec = spec.decimals !== undefined ? spec.decimals : hasFrac ? 1 : 0;
+    var formatVal = function (v, isTick) {
+      var clean = Math.abs(v) < 1e-9 ? 0 : v;
+      var sign = clean < 0 ? "\u2212" : "";
+      var abs = Math.abs(clean);
+      var dec = isTick ? (Math.abs(abs % 1) > 1e-9 ? Math.max(1, valDec) : 0) : valDec;
+      var opts = isTick
+        ? { maximumFractionDigits: Math.max(1, dec) }
+        : { minimumFractionDigits: dec, maximumFractionDigits: dec };
+      var s =
+        abs >= 1000
+          ? (abs / 1000).toLocaleString("en-US", {
+              minimumFractionDigits: spec.decimals !== undefined ? spec.decimals : 0,
+              maximumFractionDigits: spec.decimals !== undefined ? spec.decimals : 1,
+            }) + "k"
+          : abs.toLocaleString("en-US", opts);
+      return sign + (spec.prefix || "") + s + (spec.suffix || "");
+    };
+    var rawMin = Math.min.apply(null, [0].concat(all));
+    var rawMax = Math.max.apply(null, [0].concat(all));
+    var span = rawMax - rawMin || 1;
+    var step = nice(span);
+    var bottomVal = rawMin < 0 ? Math.floor(rawMin / step) * step : 0;
+    var topVal = rawMax > 0 ? Math.ceil(rawMax / step) * step : rawMin === 0 ? 1 : 0;
+    var range = topVal - bottomVal || 1;
+    var isGroupedBar = spec.type !== "line" && series.length > 1;
+    var hasLegend =
+      isGroupedBar &&
+      series.some(function (s) {
+        return Boolean(s.name);
+      });
+    var fs = parseFloat(getComputedStyle(holder).fontSize) || 12;
+    var height = spec.height || Math.round(Math.max(210, width * 0.34));
+    var tickMaxLen = Math.max(formatVal(topVal, true).length, formatVal(bottomVal, true).length);
+    var left = fs * 0.9 + tickMaxLen * fs * 0.64;
+    var right = spec.type === "line" ? fs * 6.5 : fs * 0.6;
+    var pad = fs * (hasLegend ? 3.0 : 1.6);
+    var bottom = fs * (rawMin < 0 ? 3.8 : 2.4);
+    var plotW = width - left - right;
+    var plotH = height - pad - bottom;
+    var n = spec.labels.length;
+    var x = function (i) {
+      return spec.type === "line"
+        ? left + (n === 1 ? plotW / 2 : (i * plotW) / (n - 1))
+        : left + (i + 0.5) * (plotW / n);
+    };
+    var y = function (v) {
+      return pad + ((topVal - v) / range) * plotH;
+    };
+    var svg = el("svg", {
+      width: width,
+      height: height,
+      viewBox: "0 0 " + width + " " + height,
+      role: "img",
+      "aria-label": figure.getAttribute("aria-label") || "",
+    });
+    if (hasLegend) {
+      var lx = left;
+      series.forEach(function (s, k) {
+        var isAccent = k === series.length - 1;
+        svg.appendChild(
+          el("rect", {
+            class: isAccent ? "bar hot" : "bar",
+            x: lx,
+            y: fs * 0.25,
+            width: fs * 0.85,
+            height: fs * 0.85,
+            rx: 2,
+          }),
+        );
+        var label = s.name || "";
+        svg.appendChild(el("text", { class: "legend", x: lx + fs * 1.2, y: fs * 1.0 }, label));
+        lx += fs * 2.4 + label.length * fs * 0.62;
+      });
+    }
+    var ticks = Math.round(range / step);
+    for (var ti = 0; ti <= ticks; ti++) {
+      var t = bottomVal + ti * step;
+      if (Math.abs(t) < step * 1e-6) t = 0;
+      svg.appendChild(
+        el("line", {
+          class: t === 0 && bottomVal < 0 ? "zero" : "grid",
+          x1: left,
+          x2: width - right,
+          y1: Math.round(y(t)) + 0.5,
+          y2: Math.round(y(t)) + 0.5,
+        }),
+      );
+      svg.appendChild(
+        el(
+          "text",
+          { class: "axis", x: left - fs * 0.8, y: y(t) + fs * 0.35, "text-anchor": "end" },
+          formatVal(t, true),
+        ),
+      );
+    }
+    var every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(plotW / (fs * 4.6)))));
+    spec.labels.forEach(function (label, i) {
+      if (i % every !== 0 && i !== n - 1) return;
+      if (i !== n - 1 && n - 1 - i < every) return;
+      svg.appendChild(
+        el(
+          "text",
+          {
+            class: "axis",
+            x: x(i),
+            y: height - fs * 0.5,
+            "text-anchor":
+              spec.type === "line" && i === 0
+                ? "start"
+                : spec.type === "line" && i === n - 1
+                  ? "end"
+                  : "middle",
+          },
+          label,
+        ),
+      );
+    });
+    if (spec.type === "line") {
+      series.forEach(function (s, k) {
+        var points = s.values.map(function (v, i) {
+          return x(i).toFixed(1) + "," + y(v).toFixed(1);
+        });
+        if (k === 0 && bottomVal >= 0)
+          svg.appendChild(
+            el("path", {
+              class: "area",
+              d:
+                "M" +
+                x(0) +
+                "," +
+                y(0) +
+                " L" +
+                points.join(" L") +
+                " L" +
+                x(n - 1) +
+                "," +
+                y(0) +
+                " Z",
+            }),
+          );
+        svg.appendChild(
+          el("path", { class: k === 0 ? "line" : "line muted", d: "M" + points.join(" L") }),
+        );
+        var last = s.values[n - 1];
+        svg.appendChild(
+          el("circle", {
+            class: "dot",
+            cx: x(n - 1),
+            cy: y(last),
+            r: fs / 3,
+            style: k === 0 ? "" : "fill: var(--chart-2)",
+          }),
+        );
+        svg.appendChild(
+          el(
+            "text",
+            {
+              class: k === 0 ? "label" : "label muted",
+              x: x(n - 1) + fs * 0.8,
+              y: y(last) + fs * 0.35,
+            },
+            (s.name ? s.name + " " : "") + formatVal(last, false),
+          ),
+        );
+      });
+    } else if (isGroupedBar) {
+      var kCount = series.length;
+      var slot = plotW / n;
+      var groupW = Math.min(fs * 4.4 * kCount, slot * 0.78);
+      var gap = Math.max(4, Math.min(8, groupW * 0.1));
+      var barW = Math.max(2, (groupW - gap * (kCount - 1)) / kCount);
+      var showAllLabels = n <= 6 && barW >= fs * 2.8;
+      var y0 = y(0);
+      spec.labels.forEach(function (_, i) {
+        var gx = x(i) - groupW / 2;
+        series.forEach(function (s, k) {
+          var v = s.values[i];
+          var isHot = k === kCount - 1;
+          var yv = y(v);
+          var bx = gx + k * (barW + gap);
+          svg.appendChild(
+            el("rect", {
+              class: isHot ? "bar hot" : "bar",
+              x: bx,
+              y: v >= 0 ? yv : y0,
+              width: barW,
+              height: Math.max(1, Math.abs(y0 - yv)),
+              rx: Math.min(3, barW / 4),
+            }),
+          );
+          if (showAllLabels || (isHot && n <= 6))
+            svg.appendChild(
+              el(
+                "text",
+                {
+                  class: isHot ? "label" : "label muted",
+                  x: bx + barW / 2,
+                  y: v >= 0 ? yv - fs * 0.5 : yv + fs * 1.1,
+                  "text-anchor": "middle",
+                },
+                formatVal(v, false),
+              ),
+            );
+        });
+      });
+    } else {
+      var slot = plotW / n;
+      var bar = Math.max(2, Math.min(fs * 3.4, slot * 0.62));
+      var hot = spec.highlight === undefined ? [n - 1] : [].concat(spec.highlight);
+      var y0 = y(0);
+      series[0].values.forEach(function (v, i) {
+        var isHot = hot.indexOf(i) !== -1 || hot.indexOf(i - n) !== -1;
+        var yv = y(v);
+        svg.appendChild(
+          el("rect", {
+            class: isHot ? "bar hot" : "bar",
+            x: x(i) - bar / 2,
+            y: v >= 0 ? yv : y0,
+            width: bar,
+            height: Math.max(1, Math.abs(y0 - yv)),
+            rx: Math.min(3, bar / 4),
+          }),
+        );
+        if (isHot || n <= 8)
+          svg.appendChild(
+            el(
+              "text",
+              {
+                class: isHot ? "label" : "label muted",
+                x: x(i),
+                y: v >= 0 ? yv - fs * 0.55 : yv + fs * 1.15,
+                "text-anchor": "middle",
+              },
+              formatVal(v, false),
+            ),
+          );
+      });
+    }
+    holder.replaceChildren(svg);
+  }
+  var charts = Array.prototype.slice.call(document.querySelectorAll("[data-chart]"));
+  var observer = new ResizeObserver(function (entries) {
+    entries.forEach(function (entry) {
+      draw(entry.target.closest("[data-chart]"));
+    });
+  });
+  charts.forEach(function (figure) {
+    observer.observe(figure.querySelector(".plot"));
+  });
+})();
+/* capy:chart:end */
+  </script>
+  <script>
+    (function () {
+      var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"][data-tab]'));
+      var panels = Array.prototype.slice.call(document.querySelectorAll('.panel'));
+      function select(id) {
+        tabs.forEach(function (t) {
+          t.setAttribute('aria-selected', String(t.getAttribute('data-tab') === id));
+        });
+        panels.forEach(function (p) {
+          p.hidden = p.id !== 'panel-' + id;
+        });
+      }
+      tabs.forEach(function (t) {
+        t.addEventListener('click', function () { select(t.getAttribute('data-tab')); });
+      });
+      select('view');
+    })();
+  </script>
+</body>
+</html>
